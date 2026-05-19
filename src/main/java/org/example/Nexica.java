@@ -1,107 +1,98 @@
 package org.example;
-
-import org.example.cubes.Cube;
-import org.example.graphics.Renderer;
-
 import javax.swing.*;
 import java.awt.*;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Random;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.util.HashSet;
+import java.util.Set;
 
 public class Nexica extends JPanel {
-    private final List<Renderer> renderers = new ArrayList<>(); // Используем список сущностей.
-    private static double radiansE = 0.;
-    private static int SET_KEY = 40;
-    private static Number elements = 40;
-    private static Color[] colors = new Color[elements.intValue()];
-    private static final double[] speedsX = new double[elements.intValue()];
-    private static final double[] speedsY = new double[elements.intValue()];
-    private static final double[] animalsX = new double[elements.intValue()];
-    private static final double[] animalsY = new double[elements.intValue()];
-    private static final byte[][] matrix = new byte[32][32];
-    private static Random rand = new Random();
-    static {
-        for(int i = 0; i < SET_KEY; i++) {
-            speedsY[i] = (rand.nextBoolean() ? 1 : -1) * (1 + rand.nextInt(16));
-            speedsX[i] = (rand.nextBoolean() ?  1 : -1) * (1 + rand.nextInt(16));
-        }
-        // Создаем клетку, квадратов!
-        for (byte[] bytes : matrix) {
-            Arrays.fill(bytes, (byte) 1);
-        }
-    }
+    private Set<Integer> keys = new HashSet<>();
+    private static final int WIDTH = 1000;
+    private static final int HEIGHT = 650;
+    private float x = 350.f, width = 100.f;
+    private float y = 350.f, heght = 100.f;
+    private float x2 = 500.f, width2 = 100.f;
+    private float y2 = 250.f, heght2 = 100.f;
+    private float speed = 8.f, speedX = 8.f, speedY = 8.f;
+    private short PACK;
     public Nexica() {
-        for(int i = 0; i < SET_KEY; i++) {
-            animalsX[i] = 300 + (i * 110);
-            animalsY[i] = 300;
-            renderers.add(new Cube((int)animalsX[i], (int)animalsY[i], 100, 100));
-        }
-        new Timer(16, e -> {
-            radiansE += 1.;
-            for(int i = 0; i < SET_KEY; i++) {
-                animalsX[i] += (int) speedsX[i];
-                animalsY[i] += (int) speedsY[i];
-
-                if (animalsX[i] < 0 || animalsX[i] > this.getWidth() - 100) {
-                    animalsX[i] = Math.max(0, Math.min(animalsX[i], this.getWidth() - 100));
-                    speedsX[i] = -speedsX[i];
-                    colors[i] = randomColor();
-                }
-                if(animalsY[i] < 0 || animalsY[i] > this.getHeight() - 100) {
-                    animalsY[i] = Math.max(0, Math.min(animalsY[i], this.getHeight() - 100));
-                    speedsY[i] = -speedsY[i];
-                    colors[i] = randomColor();
-                }
-                if(!renderers.isEmpty() && i < renderers.size()) {
-                    renderers.get(i).render((int) animalsX[i], (int) animalsY[i]);
-                }
+        this.setFocusable(true);
+        this.requestFocus();
+        this.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+               keys.add(e.getKeyCode());
             }
-            repaint();
+            @Override
+            public void keyReleased(KeyEvent e) {
+              keys.remove(e.getKeyCode());
+            }
+        });
+        new Timer(16, e -> {
+            PACK = 0x0;
+            float oldY = y;
+            if(keys.contains(KeyEvent.VK_W) && y > 0) {
+                PACK = 0x1;
+                y -= speed;
+            }
+            if(keys.contains(KeyEvent.VK_S) && y < this.getHeight() - heght) {
+                PACK = 0x2;
+                y += speed;
+            }
+            float oldX = x;
+            if(keys.contains(KeyEvent.VK_A) &&  x > 0) {
+                PACK = 0x3;
+                x -= speed;
+            }
+            if(keys.contains(KeyEvent.VK_D) &&  x < this.getWidth() - width) {
+                PACK = 0x4;
+                x += speed;
+            }
+            if(rectangle()) {
+                if(PACK == 0x1) y2 -= speedY;
+                if(PACK == 0x2) y2 += speedY;
+                if(PACK == 0x3) x2 -= speedX;
+                if(PACK == 0x4) x2 += speedX;
+                x2 = Math.max(0, Math.min(x2, this.getWidth() - width2));
+                y2 = Math.max(0, Math.min(y2, this.getHeight() - heght2));
+            }
+            float oldEAX = x2;
+            float oldEAY = y2;
+            if(rectangle()) {
+                x2 = oldEAX;
+                y2 = oldEAY;
+                x = oldX;
+                y = oldY;
+            }
+            this.repaint();
         }).start();
-    }
-    public Color randomColor() {
-        return new Color((int) (Math.random() * 0xFF), (int)(Math.random() * 0xFF), (int) (Math.random() * 0xFF));
     }
     public void paintComponent(Graphics g) {
         super.paintComponent(g);
-        Graphics2D g2 = (Graphics2D) g;
-        for (int i = 0; i < renderers.size(); i++) {
-            int centerX = renderers.get(i).getX() + renderers.get(i).getWidth() / 2;
-            int centerY = renderers.get(i).getY() + renderers.get(i).getHeight() / 2;
-            int rendererWidth = renderers.get(i).getWidth();
-            int rendererHeight = renderers.get(i).getHeight();
-            int x = renderers.get(i).getX();
-            int y = renderers.get(i).getY();
-            double radians = Math.toRadians(radiansE);
-            Graphics2D g2d = (Graphics2D) g.create();
-            g2d.setColor(colors[i]);
-            g2d.rotate(radians, centerX, centerY);
-            g2d.fillRect(x, y, rendererWidth, rendererHeight);
-            g2d.dispose();
-        }
-        int size = 100;
-        int elementWidth = matrix.length * 100;
-        int elementHeight = matrix[0].length * 100;
-        int drawX = (this.getWidth() - elementWidth) / 2;
-        int drawY = (this.getHeight() - elementHeight) / 2;
-        g2.setColor(Color.BLACK);
-        for(int i = 0; i < matrix.length; i++) {
-            for(int  j = 0; j < matrix[i].length; j++) {
-              int drawE = (i * size) + drawX;
-              int drawL = (j * size) + drawY;
-              g2.drawRect(drawE, drawL, size, size);
-            }
-        }
-        Toolkit.getDefaultToolkit().sync(); // Включаем вертикальную синхронизацию.
+        Graphics2D g2d = (Graphics2D) g;
+        g2d.setColor(Color.RED);
+        g2d.fillRect((int)x, (int)y, (int)width, (int) heght);
+
+        g2d.setColor(Color.GREEN);
+        g2d.fillRect((int)x2, (int)y2, (int)width, (int) heght);
+        Toolkit.getDefaultToolkit().sync(); // Включаем вертикальную синхронизацию!
+    }
+    private boolean rectangle() {
+        boolean collisionX = x < x2 + width2 && x + width > x2;
+        boolean collisionY = y < y2 + heght2 && y + heght > y2;
+        return collisionX && collisionY;
     }
     public static void main(String[] args) {
-        JFrame window = new JFrame("Toolkit");
-        window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        window.setSize(new Dimension(1000,650));
-        window.setLocationRelativeTo(null);
-        window.add(new Nexica());
-        window.setVisible(true);
+      JFrame window = new JFrame("Tagle");
+      Nexica nexica = new Nexica();
+      window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+      window.setSize(new Dimension(WIDTH, HEIGHT));
+      window.setLocationRelativeTo(null);
+      window.setFocusable(true);
+      window.getWindowFocusListeners();
+      window.add(nexica);
+      window.setVisible(true);
+      nexica.requestFocusInWindow();
     }
 }
